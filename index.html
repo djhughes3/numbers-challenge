@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Numbers Challenge Generator</title>
+  <style>
+    :root { color-scheme: dark; --bg:#101522; --panel:#1a2233; --panel-2:#222d42; --text:#f4f7fb; --muted:#aab6c9; --accent:#79e0c1; --accent-dark:#173f3b; --gold:#ffd477; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; padding:28px; font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:var(--text); background:radial-gradient(ellipse at top,#263653 0%,var(--bg) 58%); }
+    main { width:min(760px,100%); }
+    .eyebrow { color:var(--accent); text-transform:uppercase; letter-spacing:.18em; font-size:.75rem; font-weight:800; }
+    h1 { margin:10px 0 8px; font-size:clamp(2rem,6vw,3.5rem); letter-spacing:-.045em; }
+    .intro { margin:0 0 28px; color:var(--muted); line-height:1.6; }
+    .card { background:linear-gradient(145deg,rgba(34,45,66,.96),rgba(25,33,49,.96)); border:1px solid rgba(255,255,255,.09); border-radius:24px; padding:clamp(20px,5vw,36px); box-shadow:0 24px 70px rgba(0,0,0,.28); }
+    .section-label { color:var(--muted); font-size:.78rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+    .numbers { display:grid; grid-template-columns:repeat(6,1fr); gap:12px; margin:16px 0 30px; }
+    .number { aspect-ratio:1; display:grid; place-items:center; border-radius:16px; background:#edf5f5; color:#172331; font-size:clamp(1.25rem,4vw,2rem); font-weight:850; box-shadow:inset 0 -4px 0 rgba(0,0,0,.09); animation:pop .28s ease-out both; }
+    .target-wrap { padding:22px; border-radius:18px; background:rgba(12,18,29,.55); border:1px solid rgba(255,255,255,.07); text-align:center; }
+    .target { margin-top:5px; color:var(--gold); font-size:clamp(3.5rem,12vw,6rem); line-height:1.1; font-weight:900; letter-spacing:-.05em; font-variant-numeric:tabular-nums; }
+    .actions { display:flex; gap:12px; margin-top:24px; }
+    button { border:0; border-radius:13px; padding:15px 20px; font:inherit; font-weight:800; cursor:pointer; transition:transform .15s ease,filter .15s ease; }
+    button:hover { filter:brightness(1.07); transform:translateY(-1px); }
+    button:active { transform:translateY(1px); }
+    button:focus-visible { outline:3px solid white; outline-offset:3px; }
+    .generate { flex:1; background:var(--accent); color:#102522; }
+    .copy { background:var(--panel-2); color:var(--text); border:1px solid rgba(255,255,255,.12); }
+    .solution-wrap { margin-top:18px; padding:18px 20px; border-radius:16px; background:rgba(12,18,29,.42); border:1px solid rgba(255,255,255,.07); }
+    .solution-heading { display:flex; align-items:center; gap:9px; font-weight:850; }
+    .solution-heading.possible { color:var(--accent); }
+    .solution-heading.impossible { color:#ffadad; }
+    .solution-text { margin:9px 0 0; color:var(--muted); line-height:1.55; overflow-wrap:anywhere; }
+    .solutions-details { margin-top:14px; border:1px solid rgba(255,255,255,.1); border-radius:14px; overflow:hidden; }
+    .solutions-details summary { padding:14px 16px; cursor:pointer; font-weight:800; color:var(--gold); background:rgba(12,18,29,.35); }
+    .solutions-details summary:focus-visible { outline:3px solid white; outline-offset:-3px; }
+    .solutions-list { margin:0; padding:4px 18px 16px 38px; color:var(--text); }
+    .solutions-list li { padding:6px 0; line-height:1.5; overflow-wrap:anywhere; }
+    .solutions-note { margin:0 16px 14px; color:var(--muted); font-size:.82rem; }
+    .hint { margin:18px 0 0; color:var(--muted); font-size:.85rem; text-align:center; }
+    #status { min-height:1.2em; margin-top:10px; color:var(--accent); text-align:center; font-size:.85rem; }
+    @keyframes pop { from { opacity:0; transform:scale(.82) translateY(6px); } to { opacity:1; transform:scale(1) translateY(0); } }
+    @media(max-width:520px) { body{padding:18px} .numbers{gap:7px} .number{border-radius:11px} .actions{flex-direction:column} .copy{width:100%} }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">Quick-play number generator</div>
+    <h1>Numbers Challenge</h1>
+    <p class="intro">Get six numbers and a target. Use the numbers to try to reach the target.</p>
+    <section class="card" aria-label="Generated numbers">
+      <div class="section-label">Your six numbers</div>
+      <div class="numbers" id="numbers" aria-live="polite"><div class="number">—</div><div class="number">—</div><div class="number">—</div><div class="number">—</div><div class="number">—</div><div class="number">—</div></div>
+      <div class="target-wrap"><div class="section-label">Target number</div><div class="target" id="target" aria-live="polite">---</div></div>
+      <div class="solution-wrap" id="solution" aria-live="polite"><div class="solution-heading" id="solution-heading">Checking whether the target is reachable…</div><p class="solution-text" id="solution-text"></p></div>
+      <details class="solutions-details" id="solutions-details" hidden><summary>View possible solutions</summary><ol class="solutions-list" id="solutions-list"></ol><p class="solutions-note" id="solutions-note"></p></details>
+      <div class="actions"><button class="generate" id="generate">Generate numbers</button><button class="copy" id="copy">Copy result</button></div>
+      <div id="status" role="status" aria-live="polite"></div>
+      <p class="hint">Numbers are selected without replacement from 1–20, 25, 50, 75 and 100. Target: 100–999. At least one large number (25, 50, 75 or 100) is included in every draw. The checker uses all six numbers exactly once and requires whole-number results at each step.</p>
+    </section>
+  </main>
+  <script>
+    const numberPool=[...Array.from({length:20},(_,i)=>i+1),25,50,75,100];
+    let currentNumbers=[],currentTarget=null;
+    function randomInt(min,max){const range=max-min+1,limit=Math.floor(0x100000000/range)*range,buffer=new Uint32Array(1);let value;do{crypto.getRandomValues(buffer);value=buffer[0]}while(value>=limit);return min+(value%range)}
+    function findSolutions(numbers,target){
+      const count=numbers.length,fullMask=(1<<count)-1,dp=Array(1<<count).fill(null).map(()=>new Map()),perValueLimit=12;
+      const add=(map,value,expression)=>{if(!Number.isSafeInteger(value)||value<=0)return;const list=map.get(value)||[];if(list.length<perValueLimit&&!list.includes(expression)){list.push(expression);map.set(value,list)}};
+      for(let i=0;i<count;i++)dp[1<<i].set(numbers[i],[String(numbers[i])]);
+      for(let mask=1;mask<=fullMask;mask++){if((mask&(mask-1))===0)continue;for(let left=(mask-1)&mask;left;left=(left-1)&mask){const right=mask^left;if(!right||left>right)continue;for(const [a,exprAs] of dp[left])for(const [b,exprBs] of dp[right])for(const exprA of exprAs)for(const exprB of exprBs){add(dp[mask],a+b,`(${exprA} + ${exprB})`);add(dp[mask],a*b,`(${exprA} × ${exprB})`);if(a>b)add(dp[mask],a-b,`(${exprA} − ${exprB})`);if(b>a)add(dp[mask],b-a,`(${exprB} − ${exprA})`);if(b!==0&&a%b===0)add(dp[mask],a/b,`(${exprA} ÷ ${exprB})`);if(a!==0&&b%a===0)add(dp[mask],b/a,`(${exprB} ÷ ${exprA})`)}}}
+      return dp[fullMask].get(target)||[];
+    }
+    function updateSolution(){
+      const heading=document.getElementById('solution-heading'),detail=document.getElementById('solution-text'),details=document.getElementById('solutions-details'),list=document.getElementById('solutions-list'),note=document.getElementById('solutions-note'),solutions=findSolutions(currentNumbers,currentTarget);
+      details.open=false;list.replaceChildren();
+      if(solutions.length){heading.textContent='✓ Target is reachable';heading.className='solution-heading possible';detail.textContent=`Found ${solutions.length} working calculation${solutions.length===1?'':'s'} using all six numbers exactly once.`;details.hidden=false;solutions.forEach(expression=>{const item=document.createElement('li');item.textContent=`${expression} = ${currentTarget}`;list.appendChild(item)});note.textContent='The list shows up to 12 distinct solutions found by the checker. Each calculation uses all six numbers once and keeps every intermediate result a positive whole number.'}
+      else{heading.textContent='✕ Target cannot be reached';heading.className='solution-heading impossible';detail.textContent='No exact solution uses all six numbers once with +, −, × or ÷ while keeping every intermediate result a positive whole number.';details.hidden=true}
+    }
+    function generate(){
+      const pool=[...numberPool],largeNumbers=[25,50,75,100],guaranteedLarge=largeNumbers[randomInt(0,largeNumbers.length-1)];currentNumbers=[guaranteedLarge];pool.splice(pool.indexOf(guaranteedLarge),1);
+      for(let i=0;i<5;i++){const index=randomInt(0,pool.length-1);currentNumbers.push(pool.splice(index,1)[0])}
+      for(let i=currentNumbers.length-1;i>0;i--){const j=randomInt(0,i);[currentNumbers[i],currentNumbers[j]]=[currentNumbers[j],currentNumbers[i]]}
+      currentTarget=randomInt(100,999);const container=document.getElementById('numbers');container.replaceChildren();
+      currentNumbers.forEach((value,index)=>{const ball=document.createElement('div');ball.className='number';ball.textContent=value;ball.style.animationDelay=`${index*45}ms`;container.appendChild(ball)});
+      document.getElementById('target').textContent=currentTarget;document.getElementById('status').textContent='';updateSolution();
+    }
+    async function copyResult(){
+      if(currentTarget===null){document.getElementById('status').textContent='Generate a set first.';return}
+      const solutionLines=[...document.querySelectorAll('#solutions-list li')].map((li,i)=>`${i+1}. ${li.textContent}`),result=`Numbers: ${currentNumbers.join(', ')}\nTarget: ${currentTarget}\n${document.getElementById('solution-heading').textContent}${solutionLines.length?'\n'+solutionLines.join('\n'):''}`;
+      try{await navigator.clipboard.writeText(result);document.getElementById('status').textContent='Copied to clipboard.'}catch{document.getElementById('status').textContent=result.replace('\n',' • ')}
+    }
+    document.getElementById('generate').addEventListener('click',generate);document.getElementById('copy').addEventListener('click',copyResult);generate();
+  </script>
+</body>
+</html>
